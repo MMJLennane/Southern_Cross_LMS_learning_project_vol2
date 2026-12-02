@@ -291,7 +291,7 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
                     <div><strong>{course.title}</strong><p>{course.description}</p></div>
                     <div className="managed-course-actions">
                       <Button variant="outline" onClick={() => setEditingCourse(course)}>Edit</Button>
-                      <Button variant="quiet" onClick={() => handleDeleteCourse(course)}>Delete</Button>
+                      <Button variant="danger" onClick={() => handleDeleteCourse(course)}>Delete</Button>
                     </div>
                   </article>
                 ))}

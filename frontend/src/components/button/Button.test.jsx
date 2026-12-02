@@ -13,4 +13,10 @@ describe("Button", () => {
     expect(onClick).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: "Explore" })).toHaveClass("button-outline");
   });
+
+  it("applies the danger variant for destructive actions", () => {
+    render(<Button variant="danger">Delete</Button>);
+
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("button-danger");
+  });
 });

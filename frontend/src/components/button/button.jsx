@@ -4,6 +4,7 @@ const variantClassNames = {
     primary: "button-primary",
     outline: "button-outline",
     quiet: "button-quiet",
+    danger: "button-danger",
     text: "button-text",
     reset: "button-reset",
 };
