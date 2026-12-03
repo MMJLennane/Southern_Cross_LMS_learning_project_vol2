@@ -30,6 +30,7 @@ const viewPaths = {
 };
 
 const ACCESS_TOKEN_KEY = "southern-cross-learning-access-token";
+const REFRESH_TOKEN_KEY = "southern-cross-learning-refresh-token";
 const LEGACY_ACCESS_TOKEN_KEY = "northstar-access-token";
 
 function getStoredAccessToken() {
@@ -61,7 +62,8 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isCreatingCourse, setIsCreatingCourse] = useState(false);
-     const [isUpdatingUserRole, setIsUpdatingUserRole] = useState(false);
+  const [isUpdatingUserRole, setIsUpdatingUserRole] = useState(false);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [editingCourse, setEditingCourse] = useState(null);
   const roleModule = roleModules[user.role];
   const RoleDashboard = roleModule?.component;
@@ -141,6 +143,19 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
       setError(requestError.message);
     } finally {
       setIsUpdatingUserRole(false);
+    }
+  }
+
+  async function deleteUser(userId) {
+    setError("");
+    setIsDeletingUser(true);
+    try {
+      await api.deleteUser(userId, token);
+      setUsers((currentUsers) => currentUsers.filter((account) => account.id !== userId));
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setIsDeletingUser(false);
     }
   }
 
@@ -226,7 +241,7 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
               <strong>{user.username}</strong>
               <span>{roleNames[user.role] ?? user.role}</span>
             </div>
-            <Button variant="reset" className="logout-button" onClick={onLogout} aria-label="Sign out" title="Sign out">↗</Button>
+            <Button variant="reset" className="logout-button" onClick={onLogout}>Sign out</Button>
           </div>
         </div>
       </aside>
@@ -302,7 +317,9 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
             <AdminUsersDashboard
               users={users}
               onUpdateUserRole={changeUserRole}
+              onDeleteUser={deleteUser}
               isUpdatingUserRole={isUpdatingUserRole}
+              isDeletingUser={isDeletingUser}
               isLoading={isLoading}
             />
           )}
@@ -319,24 +336,39 @@ export default function App() {
   const [isRestoringSession, setIsRestoringSession] = useState(Boolean(token));
 
   useEffect(() => {
+    function expireSession() {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      setToken(null);
+      setUser(null);
+    }
+
+    window.addEventListener("auth:session-expired", expireSession);
+    return () => window.removeEventListener("auth:session-expired", expireSession);
+  }, []);
+
+  useEffect(() => {
     if (!token) return;// Invalid/expired tokens are cleared so the app returns to the sign-in form.
     api.currentUser(token)
       .then(setUser)
       .catch(() => {
         localStorage.removeItem(ACCESS_TOKEN_KEY);
+        localStorage.removeItem(REFRESH_TOKEN_KEY);
         setToken(null);
       })
       .finally(() => setIsRestoringSession(false));
   }, [token]);
 
-  function handleAuthenticated(authenticatedUser, accessToken) {// Persist only the access token; Dashboard receives it for later authenticated API requests.
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-    setToken(accessToken);
+  function handleAuthenticated(authenticatedUser, tokens) {
+    localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
+    localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
+    setToken(tokens.access);
     setUser(authenticatedUser);
   }
 
-  function handleLogout() {// Clear both persisted and in-memory session state on sign-out.
+  function handleLogout() {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     setToken(null);
     setUser(null);
   }
