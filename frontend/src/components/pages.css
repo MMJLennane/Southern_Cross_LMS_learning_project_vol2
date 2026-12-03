@@ -89,6 +89,9 @@
 .user-table tr:last-child td { border-bottom: 0; }
 .user-table select { padding: 6px 25px 6px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--paper); font-size: 11px; }
 .role-label { color: var(--muted); }
+.user-delete-confirmation { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; min-width: 220px; }
+.user-delete-confirmation > span { flex-basis: 100%; color: var(--danger); font-weight: 600; }
+.user-delete-confirmation .button { min-height: 32px; padding: 0 10px; font-size: 10px; }
 .visually-hidden { position: absolute; overflow: hidden; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 /* Student-only lounge: cozy welcome, course previews, and enrollment-specific contacts. */
@@ -184,7 +187,7 @@
 .profile-info { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .profile-info strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
 .profile-info span { color: var(--muted); font-size: 10px; }
-.logout-button { width: 30px; height: 30px; border: 0; border-radius: 6px; color: var(--tone-mid); background: var(--transparent); font-size: 17px; }
+.logout-button { width: auto; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; color: var(--tone-mid); background: var(--transparent); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .logout-button:hover { background: var(--tone-wash); }
 
 .topbar { display: flex; min-height: 67px; justify-content: space-between; align-items: center; padding: 0 4.2%; border-bottom: 1px solid var(--line); background: var(--paper); }
@@ -202,9 +205,11 @@
   .app-shell { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; padding: 13px 15px; border-right: 0; border-bottom: 1px solid var(--line); }
   .brand { padding: 0 3px; }
-  .side-label, .sidebar-bottom, .nav-icon { display: none; }
+  .side-label, .help-card, .nav-icon { display: none; }
   .side-nav { grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 12px; }
   .nav-item { justify-content: center; min-height: 38px; padding: 0 5px; font-size: 10px; text-align: center; }
+  .sidebar-bottom { margin-top: 8px; }
+  .profile-row { padding-top: 8px; }
   .topbar { min-height: 52px; padding: 0 17px; }
   .today-label { display: none; }
 }
