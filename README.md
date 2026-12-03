@@ -11,6 +11,14 @@ Southern Cross Learning is a full-stack learning management system. Students can
 
 The design references are [core/logic basic.JPG](core/logic%20basic.JPG) and [core/baseline layout concept.txt](core/baseline%20layout%20concept.txt).
 
+## Basic layout
+
+The Figma overview below shows the main sign-in, student, teacher, and administrator screens:
+
+![Basic Figma layout of the Southern Cross Learning application](./core/figma_basic.JPG)
+
+Delete controls use a red hover state. Deleting a user requires two confirmations: first “Are you sure?”, then “This is permanent!” The final warning notes that deleting an account may also delete its courses and enrollments.
+
 ## Interface screenshots
 
 ### Admin
@@ -74,6 +82,7 @@ The sidebar uses hash-based routes so each view can be opened directly and brows
 | `GET` | `/api/enrollments/` | List the authenticated student's enrollments |
 | `GET` | `/api/admin/users/` | Admin-only user list |
 | `PATCH` | `/api/admin/users/{id}/role/` | Admin-only student/teacher role update |
+| `DELETE` | `/api/admin/users/{id}/` | Admin-only deletion of a non-admin user |
 
 Course catalog reads are public. Course writes are restricted to the course owner or an admin; enrollment actions are student-only. API authentication uses the JWT access token in the `Authorization: Bearer <token>` header.
 
