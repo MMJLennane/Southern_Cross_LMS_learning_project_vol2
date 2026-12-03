@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from accounts.views import (
+    AdminUserDeleteView,
     AdminUserListView,
     AdminUserRoleView,
     CurrentUserView,
@@ -23,6 +24,11 @@ urlpatterns = [
     path("api/auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/auth/me/", CurrentUserView.as_view(), name="current_user"),
     path("api/admin/users/", AdminUserListView.as_view(), name="admin_users"),
+    path(
+        "api/admin/users/<int:pk>/",
+        AdminUserDeleteView.as_view(),
+        name="admin_user_delete",
+    ),
     path(
         "api/admin/users/<int:pk>/role/",
         AdminUserRoleView.as_view(),

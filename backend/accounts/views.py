@@ -42,3 +42,8 @@ class AdminUserRoleView(generics.UpdateAPIView):
     permission_classes = (IsLmsAdministrator,)
     queryset = User.objects.exclude(role=User.Role.ADMIN).exclude(is_superuser=True)
     http_method_names = ("patch", "options", "head")
+
+
+class AdminUserDeleteView(generics.DestroyAPIView):
+    permission_classes = (IsLmsAdministrator,)
+    queryset = User.objects.exclude(role=User.Role.ADMIN).exclude(is_superuser=True)
