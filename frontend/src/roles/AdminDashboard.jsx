@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import CourseList from "../components/CourseList.jsx";
 import Button from "../components/button/button.jsx";
 
@@ -48,9 +50,18 @@ export default function AdminDashboard({
 export function AdminUsersDashboard({
   users = [],
   onUpdateUserRole,
+  onDeleteUser,
   isUpdatingUserRole = false,
+  isDeletingUser = false,
   isLoading = false,
 }) {
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+
+  async function confirmUserDeletion(userId) {
+    await onDeleteUser(userId);
+    setDeleteConfirmation(null);
+  }
+
   return (
     <div className="admin-tasks">
       <div className="section-heading page-heading">
@@ -63,11 +74,11 @@ export function AdminUsersDashboard({
       <div className="user-table-wrap">
         <table className="user-table">
           <thead>
-            <tr><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Role</th></tr>
+            <tr><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Actions</th></tr>
           </thead>
           <tbody>
             {users.length === 0 ? (
-              <tr><td colSpan="3">{isLoading ? "Loading users…" : "No users found."}</td></tr>
+              <tr><td colSpan="4">{isLoading ? "Loading users…" : "No users found."}</td></tr>
             ) : users.map((account) => (
               <tr key={account.id}>
                 <td>{account.username}</td>
@@ -90,6 +101,36 @@ export function AdminUsersDashboard({
                         <option value="teacher">Teacher</option>
                       </select>
                     </>
+                  )}
+                </td>
+                <td>
+                  {account.role !== "admin" && (
+                    deleteConfirmation?.userId === account.id ? (
+                      <div className="user-delete-confirmation" role="group" aria-label={`Delete ${account.username} confirmation`}>
+                        <span>{deleteConfirmation.stage === 1
+                          ? `Are you sure you want to delete ${account.username}?`
+                          : `This is permanent! Deleting this account may also delete its courses and enrollments. Continue?`}</span>
+                        {deleteConfirmation.stage === 1 ? (
+                          <>
+                            <Button variant="danger" onClick={() => setDeleteConfirmation({ userId: account.id, stage: 2 })}>Yes</Button>
+                            <Button variant="outline" onClick={() => setDeleteConfirmation(null)}>Cancel</Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button variant="danger" disabled={isDeletingUser} onClick={() => confirmUserDeletion(account.id)}>Yes</Button>
+                            <Button variant="outline" disabled={isDeletingUser} onClick={() => setDeleteConfirmation(null)}>Cancel</Button>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <Button
+                        variant="danger"
+                        disabled={isDeletingUser}
+                        onClick={() => setDeleteConfirmation({ userId: account.id, stage: 1 })}
+                      >
+                        Delete
+                      </Button>
+                    )
                   )}
                 </td>
               </tr>
