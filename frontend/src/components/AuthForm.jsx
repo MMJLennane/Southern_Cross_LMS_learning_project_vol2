@@ -26,7 +26,7 @@ export default function AuthForm({ onAuthenticated }) {
             }
             const tokens = await api.login({ username, password });
             const user = await api.currentUser(tokens.access);
-            onAuthenticated(user, tokens.access);
+            onAuthenticated(user, tokens);
         } catch (requestError) {
             setError(requestError.message); 
         } finally {
