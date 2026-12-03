@@ -81,3 +81,32 @@ class AdminUserApiTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_administrator_can_delete_a_student_account(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.delete(f"/api/admin/users/{self.student.id}/")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(User.objects.filter(id=self.student.id).exists())
+
+    def test_non_administrator_cannot_delete_an_account(self):
+        self.client.force_authenticate(self.student)
+
+        response = self.client.delete(f"/api/admin/users/{self.student.id}/")
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(User.objects.filter(id=self.student.id).exists())
+
+    def test_administrator_cannot_delete_an_administrator_account(self):
+        another_admin = User.objects.create_user(
+            username="another-admin",
+            password="a-strong-password-123",
+            role=User.Role.ADMIN,
+        )
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.delete(f"/api/admin/users/{another_admin.id}/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(User.objects.filter(id=another_admin.id).exists())
