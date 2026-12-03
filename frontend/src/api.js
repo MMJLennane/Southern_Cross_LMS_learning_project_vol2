@@ -1,24 +1,91 @@
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api").replace(/\/+$/, "");
+const ACCESS_TOKEN_KEY = "southern-cross-learning-access-token";
+const REFRESH_TOKEN_KEY = "southern-cross-learning-refresh-token";
 
-// Centralized fetch details so UI components share JSON handling, JWT auth, and API errors.
-async function request(path, { token, ...options } = {}) {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+function requestOptions(options, token) {
+    return {
         ...options,
         headers: {
             ...(options.body ? { "Content-Type": "application/json" } : {}),
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
             ...options.headers,
         },
-    });
+    };
+}
 
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const message = errorData && typeof errorData === "object"
-            ? Object.values(errorData).flat().join(" ") || "The request failed."
-            : "The request failed.";
-        throw new Error(message);
+function responseErrorMessage(errorData) {
+    if (!errorData || typeof errorData !== "object") return "The request failed.";
+    if (typeof errorData.detail === "string") return errorData.detail;
+
+    const messages = Object.values(errorData)
+        .flatMap((value) => Array.isArray(value) ? value : [value])
+        .filter((value) => typeof value === "string");
+    return messages.join(" ") || "The request failed.";
+}
+
+async function throwResponseError(response) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(responseErrorMessage(errorData));
+}
+
+async function refreshAccessToken() {
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+    if (!refreshToken) return null;
+
+    const response = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh: refreshToken }),
+    });
+    if (!response.ok) return null;
+
+    const tokens = await response.json();
+    if (typeof tokens.access !== "string") {
+        throw new Error("The token refresh response did not include an access token.");
     }
 
+    localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access);
+    if (typeof tokens.refresh === "string") {
+        localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh);
+    }
+    return tokens.access;
+}
+
+function expireSession() {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem("northstar-access-token");
+    window.dispatchEvent(new Event("auth:session-expired"));
+}
+
+// Centralized fetch details so UI components share JSON handling, JWT refresh, and API errors.
+async function request(path, { token, ...options } = {}) {
+    let activeToken = token
+        ? localStorage.getItem(ACCESS_TOKEN_KEY) ?? token
+        : null;
+    let response = await fetch(
+        `${API_BASE_URL}${path}`,
+        requestOptions(options, activeToken),
+    );
+
+    if (response.status === 401 && token) {
+        activeToken = await refreshAccessToken();
+        if (!activeToken) {
+            expireSession();
+            throw new Error("Your session has expired. Please sign in again.");
+        }
+
+        response = await fetch(
+            `${API_BASE_URL}${path}`,
+            requestOptions(options, activeToken),
+        );
+        if (response.status === 401) {
+            expireSession();
+            throw new Error("Your session has expired. Please sign in again.");
+        }
+    }
+
+    if (!response.ok) await throwResponseError(response);
     return response.status === 204 ? null : response.json();
 }
 
@@ -38,6 +105,8 @@ export const api = {
             body: JSON.stringify({ role }),
             token,
         }),
+    deleteUser: (userId, token) =>
+        request(`/admin/users/${userId}/`, { method: "DELETE", token }),
     enroll: (courseId, token) =>
         request(`/courses/${courseId}/enroll/`, { method: "POST", token }),
     unenroll: (courseId, token) =>
