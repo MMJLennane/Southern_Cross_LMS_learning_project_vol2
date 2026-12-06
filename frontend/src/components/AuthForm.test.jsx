@@ -12,11 +12,13 @@ vi.mock("../api.js", () => ({
   },
 }));
 
+// Clean up rendered forms and mock behavior so tests cannot affect each other.
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
 });
 
+// Fill fields through their accessible labels, as a user would.
 function enterCredentials({ username = "learner", password = "strong-password-123", email } = {}) {
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: username } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
@@ -26,6 +28,7 @@ function enterCredentials({ username = "learner", password = "strong-password-12
 }
 
 describe("AuthForm", () => {
+  // Sign-in must fetch the account with the access token before notifying the app.
   it("signs in, loads the current user, then authenticates the app", async () => {
     const tokens = { access: "access-token", refresh: "refresh-token" };
     const user = { id: 8, username: "learner", role: "student" };
@@ -48,6 +51,7 @@ describe("AuthForm", () => {
     expect(api.currentUser.mock.invocationCallOrder[0]).toBeLessThan(onAuthenticated.mock.invocationCallOrder[0]);
   });
 
+  // Registration completes before the same login-and-load sequence used at sign-in.
   it("registers first, then signs in and loads the new account", async () => {
     const tokens = { access: "new-access-token", refresh: "new-refresh-token" };
     const user = { id: 9, username: "new-learner", role: "student" };
@@ -81,6 +85,7 @@ describe("AuthForm", () => {
     expect(api.login.mock.invocationCallOrder[0]).toBeLessThan(api.currentUser.mock.invocationCallOrder[0]);
   });
 
+  // A rejected login should show a useful error and stop the remaining auth steps.
   it("shows a sign-in error and does not load a user when login fails", async () => {
     const onAuthenticated = vi.fn();
     api.login.mockRejectedValue(new Error("Incorrect username or password."));
@@ -94,6 +99,7 @@ describe("AuthForm", () => {
     expect(onAuthenticated).not.toHaveBeenCalled();
   });
 
+  // A rejected registration should not attempt to sign in with an uncreated account.
   it("shows a registration error and does not continue to sign in", async () => {
     const onAuthenticated = vi.fn();
     api.register.mockRejectedValue(new Error("That username is already taken."));
@@ -108,6 +114,7 @@ describe("AuthForm", () => {
     expect(onAuthenticated).not.toHaveBeenCalled();
   });
 
+  // Even valid credentials cannot authenticate the app if account details fail to load.
   it("shows an error and does not authenticate when loading the current user fails", async () => {
     const onAuthenticated = vi.fn();
     api.login.mockResolvedValue({ access: "access-token", refresh: "refresh-token" });
@@ -121,6 +128,7 @@ describe("AuthForm", () => {
     expect(onAuthenticated).not.toHaveBeenCalled();
   });
 
+  // Keep the form locked during a slow request, then restore it after completion.
   it("disables the submit button while sign-in is pending", async () => {
     let resolveLogin;
     const tokens = { access: "access-token", refresh: "refresh-token" };
@@ -144,6 +152,7 @@ describe("AuthForm", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   });
 
+  // Changing modes clears stale feedback from the previous form.
   it("clears an error when switching between sign-in and registration", async () => {
     api.login.mockRejectedValue(new Error("Sign-in failed."));
     render(<AuthForm onAuthenticated={vi.fn()} />);
@@ -157,6 +166,7 @@ describe("AuthForm", () => {
     expect(screen.getByLabelText(/Email/)).toBeInTheDocument();
   });
 
+  // Required fields and the registration-only minimum password length are exposed to the browser.
   it("requires a username and password and enforces the registration password length", () => {
     render(<AuthForm onAuthenticated={vi.fn()} />);
 
