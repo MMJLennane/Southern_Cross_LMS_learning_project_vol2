@@ -50,16 +50,31 @@ export default function AdminDashboard({
 export function AdminUsersDashboard({
   users = [],
   onUpdateUserRole,
+  onResetUserPassword,
   onDeleteUser,
   isUpdatingUserRole = false,
+  isResettingUserPassword = false,
   isDeletingUser = false,
   isLoading = false,
 }) {
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [passwordResetStatus, setPasswordResetStatus] = useState({});
 
   async function confirmUserDeletion(userId) {
     await onDeleteUser(userId);
     setDeleteConfirmation(null);
+  }
+
+  async function resetUserPassword(event, userId) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const password = new FormData(form).get("password");
+    setPasswordResetStatus((current) => ({ ...current, [userId]: "" }));
+    const wasReset = await onResetUserPassword(userId, password);
+    if (wasReset) {
+      form.reset();
+      setPasswordResetStatus((current) => ({ ...current, [userId]: "Password updated." }));
+    }
   }
 
   return (
@@ -68,22 +83,23 @@ export function AdminUsersDashboard({
         <div>
           <p className="eyebrow">ACCOUNT ACCESS</p>
           <h1>Manage users <span className="count-badge">{users.length}</span></h1>
-          <p className="muted">View accounts and assign student or teacher access.</p>
+          <p className="muted">Expand an account to manage its role, password, or access.</p>
         </div>
       </div>
-      <div className="user-table-wrap">
-        <table className="user-table">
-          <thead>
-            <tr><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Actions</th></tr>
-          </thead>
-          <tbody>
-            {users.length === 0 ? (
-              <tr><td colSpan="4">{isLoading ? "Loading users…" : "No users found."}</td></tr>
-            ) : users.map((account) => (
-              <tr key={account.id}>
-                <td>{account.username}</td>
-                <td>{account.email || "—"}</td>
-                <td>
+      <div className="user-list">
+        {users.length === 0 ? (
+          <p className="empty-state">{isLoading ? "Loading users…" : "No users found."}</p>
+        ) : users.map((account) => (
+          <details className="user-card" key={account.id}>
+            <summary className="user-card-summary">
+              <span className="user-card-name">{account.username}</span>
+              <span className="user-card-role">{account.role === "admin" ? "Administrator" : account.role === "teacher" ? "Teacher" : "Student"}</span>
+            </summary>
+            <div className="user-card-details">
+              <p className="user-card-email"><strong>Email</strong><span>{account.email || "—"}</span></p>
+              <div className="user-management-fields">
+                <div className="user-management-field">
+                  <strong>Role</strong>
                   {account.role === "admin" ? (
                     <span className="role-label">Administrator</span>
                   ) : (
@@ -95,48 +111,67 @@ export function AdminUsersDashboard({
                         id={`user-role-${account.id}`}
                         value={account.role}
                         disabled={isUpdatingUserRole}
-                        onChange={(event) => onUpdateUserRole(account.id, event.target.value)}
+                        onChange={(event) => onUpdateUserRole?.(account.id, event.target.value)}
                       >
                         <option value="student">Student</option>
                         <option value="teacher">Teacher</option>
                       </select>
                     </>
                   )}
-                </td>
-                <td>
-                  {account.role !== "admin" && (
-                    deleteConfirmation?.userId === account.id ? (
-                      <div className="user-delete-confirmation" role="group" aria-label={`Delete ${account.username} confirmation`}>
-                        <span>{deleteConfirmation.stage === 1
-                          ? `Are you sure you want to delete ${account.username}?`
-                          : `This is permanent! Deleting this account may also delete its courses and enrollments. Continue?`}</span>
-                        {deleteConfirmation.stage === 1 ? (
-                          <>
-                            <Button variant="danger" onClick={() => setDeleteConfirmation({ userId: account.id, stage: 2 })}>Yes</Button>
-                            <Button variant="outline" onClick={() => setDeleteConfirmation(null)}>Cancel</Button>
-                          </>
-                        ) : (
-                          <>
-                            <Button variant="danger" disabled={isDeletingUser} onClick={() => confirmUserDeletion(account.id)}>Yes</Button>
-                            <Button variant="outline" disabled={isDeletingUser} onClick={() => setDeleteConfirmation(null)}>Cancel</Button>
-                          </>
-                        )}
-                      </div>
+                </div>
+                {account.role !== "admin" && onResetUserPassword && (
+                  <form className="user-password-form" onSubmit={(event) => resetUserPassword(event, account.id)}>
+                    <strong>Reset password</strong>
+                    <p className="muted">Set a new password if the user has forgotten theirs.</p>
+                    <label htmlFor={`user-password-${account.id}`}>New password</label>
+                    <input
+                      id={`user-password-${account.id}`}
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      required
+                    />
+                    <Button type="submit" disabled={isResettingUserPassword}>
+                      {isResettingUserPassword ? "Updating…" : "Reset password"}
+                    </Button>
+                    {passwordResetStatus[account.id] && (
+                      <span className="user-password-status" role="status">{passwordResetStatus[account.id]}</span>
+                    )}
+                  </form>
+                )}
+              </div>
+              {account.role !== "admin" && (
+                deleteConfirmation?.userId === account.id ? (
+                  <div className="user-delete-confirmation" role="group" aria-label={`Delete ${account.username} confirmation`}>
+                    <span>{deleteConfirmation.stage === 1
+                      ? `Are you sure you want to delete ${account.username}?`
+                      : `This is permanent! Deleting this account may also delete its courses and enrollments. Continue?`}</span>
+                    {deleteConfirmation.stage === 1 ? (
+                      <>
+                        <Button variant="danger" onClick={() => setDeleteConfirmation({ userId: account.id, stage: 2 })}>Yes</Button>
+                        <Button variant="outline" onClick={() => setDeleteConfirmation(null)}>Cancel</Button>
+                      </>
                     ) : (
-                      <Button
-                        variant="danger"
-                        disabled={isDeletingUser}
-                        onClick={() => setDeleteConfirmation({ userId: account.id, stage: 1 })}
-                      >
-                        Delete
-                      </Button>
-                    )
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                      <>
+                        <Button variant="danger" disabled={isDeletingUser} onClick={() => confirmUserDeletion(account.id)}>Yes</Button>
+                        <Button variant="outline" disabled={isDeletingUser} onClick={() => setDeleteConfirmation(null)}>Cancel</Button>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <Button
+                    variant="danger"
+                    disabled={isDeletingUser}
+                    onClick={() => setDeleteConfirmation({ userId: account.id, stage: 1 })}
+                  >
+                    Delete user
+                  </Button>
+                )
+              )}
+            </div>
+          </details>
+        ))}
       </div>
     </div>
   );
