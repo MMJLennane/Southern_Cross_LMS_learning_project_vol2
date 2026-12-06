@@ -105,6 +105,12 @@ export const api = {
             body: JSON.stringify({ role }),
             token,
         }),
+    resetUserPassword: (userId, password, token) =>
+        request(`/admin/users/${userId}/password/`, {
+            method: "PATCH",
+            body: JSON.stringify({ password }),
+            token,
+        }),
     deleteUser: (userId, token) =>
         request(`/admin/users/${userId}/`, { method: "DELETE", token }),
     enroll: (courseId, token) =>
