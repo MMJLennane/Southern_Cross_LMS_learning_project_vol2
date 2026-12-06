@@ -82,12 +82,25 @@
 .error-banner { margin-top: 22px; padding: 12px 14px; border: 1px solid var(--danger-line); border-radius: 7px; color: var(--danger); background: var(--danger-soft); font-size: 12px; }
 .admin-tasks h2 { display: flex; align-items: center; gap: 10px; }
 .count-badge { display: inline-grid; min-width: 24px; height: 24px; place-items: center; padding: 0 6px; border-radius: 99px; color: var(--ink); background: var(--mint); font: 600 11px "DM Sans", sans-serif; }
-.user-table-wrap { overflow-x: auto; margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
-.user-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
-.user-table th, .user-table td { padding: 13px 15px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.user-table th { color: var(--muted); background: var(--mint); font-size: 10px; font-weight: 700; letter-spacing: .5px; }
-.user-table tr:last-child td { border-bottom: 0; }
-.user-table select { padding: 6px 25px 6px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--paper); font-size: 11px; }
+.user-list { display: grid; gap: 9px; margin-top: 14px; }
+.user-card { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.user-card-summary { display: flex; min-height: 54px; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.user-card-summary::-webkit-details-marker { display: none; }
+.user-card-summary::after { width: 9px; height: 9px; flex: 0 0 auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); content: ""; transform: rotate(45deg) translateY(-2px); transition: transform .15s ease; }
+.user-card[open] .user-card-summary::after { transform: rotate(225deg) translate(-2px, -1px); }
+.user-card-name { overflow: hidden; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 700; text-overflow: ellipsis; }
+.user-card-role { margin-left: auto; color: var(--muted); font-size: 11px; }
+.user-card-details { display: grid; gap: 16px; padding: 15px 16px; border-top: 1px solid var(--line); }
+.user-card-email { display: grid; gap: 4px; margin: 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.user-card-email strong, .user-management-field > strong, .user-password-form > strong { color: var(--ink); font-size: 11px; }
+.user-management-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.user-management-field { display: grid; justify-items: start; gap: 8px; }
+.user-management-field select { max-width: 100%; padding: 7px 25px 7px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--paper); font-size: 11px; }
+.user-password-form { display: grid; justify-items: start; gap: 8px; }
+.user-password-form .muted { margin: 0; font-size: 11px; }
+.user-password-form label { color: var(--muted); font-size: 11px; }
+.user-password-form input { width: min(100%, 300px); padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--paper); font: inherit; }
+.user-password-status { color: var(--green); font-size: 11px; }
 .role-label { color: var(--muted); }
 .user-delete-confirmation { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; min-width: 220px; }
 .user-delete-confirmation > span { flex-basis: 100%; color: var(--danger); font-weight: 600; }
@@ -161,6 +174,9 @@
   .section-heading.page-heading { align-items: flex-start; }
   .managed-course { align-items: flex-start; flex-direction: column; }
   .admin-tasks .section-heading { align-items: flex-start; }
+  .user-management-fields { grid-template-columns: 1fr; gap: 16px; }
+  .user-card-summary { padding: 12px; }
+  .user-card-details { padding: 13px 12px; }
   .lounge-hero { align-items: flex-start; flex-direction: column; }
   .lounge-illustration { align-self: center; margin: 20px 0 0; }
 }
