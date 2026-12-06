@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "./api.js";
 import AuthForm from "./components/AuthForm.jsx";
@@ -21,12 +22,12 @@ const roleModules = {
   admin: { component: AdminDashboard, permissions: adminPermissions },
 };
 
-const viewPaths = {
-  overview: "#/workspace",
-  courses: "#/courses",
-  enrolled: "#/learning",
-  manage: "#/courses",
-  users: "#/users",
+const routePaths = {
+  overview: "/workspace",
+  courses: "/courses",
+  enrolled: "/learning",
+  manage: "/courses",
+  users: "/users",
 };
 
 const ACCESS_TOKEN_KEY = "southern-cross-learning-access-token";
@@ -43,22 +44,22 @@ function getStoredAccessToken() {
   return token;
 }
 
-function viewFromHash(hash, role) {
-  const view = {
-    "#/workspace": "overview",
-    "#/courses": roleModules[role]?.permissions.canManageCourses ? "manage" : "courses",
-    "#/learning": roleModules[role]?.permissions.canEnroll ? "enrolled" : "overview",
-    "#/users": roleModules[role]?.permissions.canManageUsers ? "users" : "overview",
-  }[hash || "#/workspace"] ?? "overview";
-
-  return view;
+function viewFromPath(pathname, role) {
+  return {
+    "/workspace": "overview",
+    "/courses": roleModules[role]?.permissions.canManageCourses ? "manage" : "courses",
+    "/learning": roleModules[role]?.permissions.canEnroll ? "enrolled" : "overview",
+    "/users": roleModules[role]?.permissions.canManageUsers ? "users" : "overview",
+  }[pathname] ?? "overview";
 }
 
 function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed from the API, role flags control which actions and views are shown.
-     const [courses, setCourses] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
-     const [users, setUsers] = useState([]);
-  const [activeView, setActiveView] = useState(() => viewFromHash(window.location.hash, user.role));
+  const [users, setUsers] = useState([]);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeView = viewFromPath(location.pathname, user.role);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isCreatingCourse, setIsCreatingCourse] = useState(false);
@@ -76,26 +77,9 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
   const canEnroll = roleModule?.permissions.canEnroll ?? false;
 
   const navigateTo = useCallback((view) => {
-    setActiveView(view);
-    const path = viewPaths[view];
-    if (path && window.location.hash !== path) {
-      window.location.hash = path;
-    }
-  }, []);
-
-  useEffect(() => {
-    function syncViewWithLocation() {
-      setActiveView(viewFromHash(window.location.hash, user.role));
-    }
-
-    window.addEventListener("hashchange", syncViewWithLocation);
-    if (!window.location.hash) {
-      window.location.hash = viewPaths.overview;
-    } else {
-      syncViewWithLocation();
-    }
-    return () => window.removeEventListener("hashchange", syncViewWithLocation);
-  }, [user.role]);
+    const path = routePaths[view];
+    if (path) navigate(path);
+  }, [navigate]);
 
   const loadDashboard = useCallback(async () => { // Catalog data is public, while only students need their private enrollment list.
     setIsLoading(true);
@@ -206,10 +190,10 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#/workspace" aria-label="Southern Cross Learning home">
+        <Link className="brand" to="/workspace" aria-label="Southern Cross Learning home">
           <span className="brand-mark">S</span>
           <span>Southern Cross<span className="brand-dot">.</span></span>
-        </a>
+        </Link>
         <div className="side-label">LEARNING</div>
         <nav className="side-nav" aria-label="Main navigation">
           <Button variant="reset" className={activeView === "overview" ? "nav-item active" : "nav-item"} onClick={() => navigateTo("overview")}>
@@ -253,6 +237,14 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
         </header>
 
         <section className="page-content">
+          <Routes>
+            <Route path="/" element={<Navigate to="/workspace" replace />} />
+            <Route path="/workspace" element={null} />
+            <Route path="/courses" element={null} />
+            <Route path="/learning" element={canEnroll ? null : <Navigate to="/workspace" replace />} />
+            <Route path="/users" element={canManageUsers ? null : <Navigate to="/workspace" replace />} />
+            <Route path="*" element={<Navigate to="/workspace" replace />} />
+          </Routes>
           {activeView === "overview" && RoleDashboard && (
             <RoleDashboard
               user={user}
@@ -376,7 +368,11 @@ export default function App() {
   if (isRestoringSession) {
     return <main className="loading-screen">Opening your learning space…</main>;
   }
-  return user
-    ? <Dashboard user={user} token={token} onLogout={handleLogout} />
-    : <AuthForm onAuthenticated={handleAuthenticated} />;
+  return (
+    <BrowserRouter>
+      {user
+        ? <Dashboard user={user} token={token} onLogout={handleLogout} />
+        : <AuthForm onAuthenticated={handleAuthenticated} />}
+    </BrowserRouter>
+  );
 }
