@@ -48,9 +48,9 @@
 }
 
 .button-danger {
-  color: var(--tone-mid);
-  border-color: var(--line);
-  background: var(--tone-wash);
+  color: var(--danger);
+  border-color: var(--danger);
+  background: var(--paper);
 }
 
 .button-danger:hover {
