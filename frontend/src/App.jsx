@@ -64,6 +64,7 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
   const [isLoading, setIsLoading] = useState(true);
   const [isCreatingCourse, setIsCreatingCourse] = useState(false);
   const [isUpdatingUserRole, setIsUpdatingUserRole] = useState(false);
+  const [isResettingUserPassword, setIsResettingUserPassword] = useState(false);
   const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [editingCourse, setEditingCourse] = useState(null);
   const roleModule = roleModules[user.role];
@@ -127,6 +128,20 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
       setError(requestError.message);
     } finally {
       setIsUpdatingUserRole(false);
+    }
+  }
+
+  async function resetUserPassword(userId, password) {
+    setError("");
+    setIsResettingUserPassword(true);
+    try {
+      await api.resetUserPassword(userId, password, token);
+      return true;
+    } catch (requestError) {
+      setError(requestError.message);
+      return false;
+    } finally {
+      setIsResettingUserPassword(false);
     }
   }
 
@@ -309,8 +324,10 @@ function Dashboard({ user, token, onLogout }) { // Dashboard state is refreshed 
             <AdminUsersDashboard
               users={users}
               onUpdateUserRole={changeUserRole}
+              onResetUserPassword={resetUserPassword}
               onDeleteUser={deleteUser}
               isUpdatingUserRole={isUpdatingUserRole}
+              isResettingUserPassword={isResettingUserPassword}
               isDeletingUser={isDeletingUser}
               isLoading={isLoading}
             />
