@@ -23,7 +23,7 @@ describe("AdminUsersDashboard", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete user" }));
     expect(screen.getByText("Are you sure you want to delete learner?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
 
@@ -32,5 +32,25 @@ describe("AdminUsersDashboard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await waitFor(() => expect(onDeleteUser).toHaveBeenCalledWith(8));
+  });
+
+  it("expands a user account to reset the password", async () => {
+    const onResetUserPassword = vi.fn().mockResolvedValue(true);
+    render(
+      <AdminUsersDashboard
+        users={[{ id: 8, username: "learner", email: "learner@example.com", role: "student" }]}
+        onUpdateUserRole={vi.fn()}
+        onResetUserPassword={onResetUserPassword}
+      />,
+    );
+
+    fireEvent.click(screen.getAllByText("learner").slice(-1)[0]);
+    const passwordInput = screen.getByLabelText("New password");
+    fireEvent.change(passwordInput, { target: { value: "brand-new-password-456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
+
+    await waitFor(() => expect(onResetUserPassword).toHaveBeenCalledWith(8, "brand-new-password-456"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Password updated.");
+    expect(passwordInput).toHaveValue("");
   });
 });

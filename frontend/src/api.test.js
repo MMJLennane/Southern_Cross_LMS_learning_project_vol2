@@ -31,6 +31,28 @@ describe("API client", () => {
     );
   });
 
+  it("sends an authenticated password reset to the Django admin endpoint", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 8, username: "learner" }),
+    });
+
+    await api.resetUserPassword(8, "brand-new-password-456", "access-token");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/admin/users/8/password/",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ password: "brand-new-password-456" }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer access-token",
+        },
+      }),
+    );
+  });
+
   it("sends an authenticated delete request to the Django admin endpoint", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,

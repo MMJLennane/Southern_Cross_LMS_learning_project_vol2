@@ -82,6 +82,49 @@ class AdminUserApiTests(APITestCase):
 
         self.assertEqual(response.status_code, 400)
 
+    def test_administrator_can_reset_student_password_without_returning_it(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f"/api/admin/users/{self.student.id}/password/",
+            {"password": "brand-new-password-456"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("password", response.data)
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.check_password("brand-new-password-456"))
+
+    def test_administrator_cannot_reset_an_admin_password(self):
+        another_admin = User.objects.create_user(
+            username="another-admin",
+            password="a-strong-password-123",
+            role=User.Role.ADMIN,
+        )
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f"/api/admin/users/{another_admin.id}/password/",
+            {"password": "brand-new-password-456"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+        another_admin.refresh_from_db()
+        self.assertTrue(another_admin.check_password("a-strong-password-123"))
+
+    def test_administrator_cannot_set_a_short_password(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.patch(
+            f"/api/admin/users/{self.student.id}/password/",
+            {"password": "short"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
     def test_administrator_can_delete_a_student_account(self):
         self.client.force_authenticate(self.admin)
 

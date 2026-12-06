@@ -1,6 +1,7 @@
 from rest_framework import generics, permissions
 from .models import User
 from .serializers import (
+    AdminUserPasswordSerializer,
     AdminUserRoleSerializer,
     AdminUserSerializer,
     RegistrationSerializer,
@@ -39,6 +40,13 @@ class AdminUserListView(generics.ListAPIView):
 
 class AdminUserRoleView(generics.UpdateAPIView):
     serializer_class = AdminUserRoleSerializer
+    permission_classes = (IsLmsAdministrator,)
+    queryset = User.objects.exclude(role=User.Role.ADMIN).exclude(is_superuser=True)
+    http_method_names = ("patch", "options", "head")
+
+
+class AdminUserPasswordView(generics.UpdateAPIView):
+    serializer_class = AdminUserPasswordSerializer
     permission_classes = (IsLmsAdministrator,)
     queryset = User.objects.exclude(role=User.Role.ADMIN).exclude(is_superuser=True)
     http_method_names = ("patch", "options", "head")

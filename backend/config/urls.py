@@ -6,6 +6,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from accounts.views import (
     AdminUserDeleteView,
     AdminUserListView,
+    AdminUserPasswordView,
     AdminUserRoleView,
     CurrentUserView,
     RegistrationView,
@@ -33,6 +34,11 @@ urlpatterns = [
         "api/admin/users/<int:pk>/role/",
         AdminUserRoleView.as_view(),
         name="admin_user_role",
+    ),
+    path(
+        "api/admin/users/<int:pk>/password/",
+        AdminUserPasswordView.as_view(),
+        name="admin_user_password",
     ),
     path("api/enrollments/", EnrollmentListView.as_view(), name="enrollments"),
     path("api/", include(router.urls)),
