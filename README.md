@@ -103,4 +103,10 @@ npm run build
 
 ## Deployment
 
-The project is configured for local development and has not yet been deployed. Before deployment, configure a strong `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=false`, `DJANGO_ALLOWED_HOSTS`, and `CORS_ALLOWED_ORIGINS` for the production domains.
+The project has been successfully deployed on Render.com.
+
+![Render deployment screenshot 1](./core/Deploy_1.JPG)
+
+![Render deployment screenshot 2](./core/Deploy_2.JPG)
+
+![Render deployment screenshot 3](./core/Deploy_3.JPG)
