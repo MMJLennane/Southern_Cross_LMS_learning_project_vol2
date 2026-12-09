@@ -94,12 +94,35 @@ From `backend/`, run the Django API tests:
 python manage.py test
 ```
 
-From `frontend/`, run the React component tests and production build:
+From `frontend/`, run the Vitest suites and production build:
 
 ```powershell
 npm test
 npm run build
 ```
+
+`npm test` runs every `*.test.js` and `*.test.jsx` file under `frontend/` in Vitest's
+DOM test environment. The frontend tests use mocked API calls where needed, so they
+check client and component behavior without requiring a running Django server.
+
+### Frontend test coverage
+
+The tests focus on user-visible behavior and the contracts between components and
+the API client. A failure means the expected interaction, request, state, or
+feedback has changed or is broken; the failing assertion identifies the behavior
+that needs investigation.
+
+| Test file | What it verifies | Examples of regressions that fail the test |
+| --- | --- | --- |
+| `frontend/src/api.test.js` | Admin role updates, password resets and user deletion send the expected HTTP method, endpoint, payload and bearer token; expired access tokens are refreshed and the request retried; API errors show their useful detail message. | A request uses the wrong endpoint or method, omits or changes its body/auth header, fails to refresh and retry, stores the wrong refreshed token, or turns a nested token error into an unhelpful message. |
+| `frontend/src/components/AuthForm.test.jsx` | Sign-in loads the current user before authenticating the app; registration proceeds through registration, sign-in and profile loading; failures stop the flow and show an alert; pending state, mode switching, required fields and registration password length work as expected. | Authentication is reported before profile loading, registration or login is skipped or called with incorrect fields, later steps run after an earlier failure, errors are missing/stale, the submit button stays enabled while pending, or required/minimum-length form constraints disappear. |
+| `frontend/src/components/CourseList.test.jsx` | Loading and empty states, course details, enrollment and unenrollment actions, enrollment restrictions, and independent state for multiple course cards. | Loading or empty catalogs render stale cards, course information is missing, a button invokes the wrong callback or course ID, restricted users see actions, or a course's enrolled state affects another card. |
+| `frontend/src/components/button/Button.test.jsx` | Button clicks reach the supplied callback and the outline and danger variants apply their expected CSS classes. | Clicking fails to invoke the callback, or either variant renders without its corresponding class. |
+| `frontend/src/roles/AdminDashboard.test.jsx` | The user list shows its empty state and count; account deletion requires both warning confirmations; password reset submits the selected user's ID and password and reports success while clearing the input. | Empty users are represented incorrectly, deletion happens before both confirmations, the wrong user is deleted, password reset sends incorrect values, or success feedback/input cleanup is missing. |
+
+These are focused frontend behavior tests, not full end-to-end coverage. The Django
+tests separately exercise the backend API; use both test commands above when
+checking a change that spans frontend and backend behavior.
 
 ## Deployment
 
