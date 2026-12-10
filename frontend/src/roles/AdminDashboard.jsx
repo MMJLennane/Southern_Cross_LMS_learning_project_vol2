@@ -119,26 +119,52 @@ export function AdminUsersDashboard({
                     </>
                   )}
                 </div>
-                {account.role !== "admin" && onResetUserPassword && (
-                  <form className="user-password-form" onSubmit={(event) => resetUserPassword(event, account.id)}>
-                    <strong>Reset password</strong>
-                    <p className="muted">Set a new password if the user has forgotten theirs.</p>
-                    <label htmlFor={`user-password-${account.id}`}>New password</label>
-                    <input
-                      id={`user-password-${account.id}`}
-                      name="password"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={8}
-                      required
-                    />
-                    <Button type="submit" disabled={isResettingUserPassword}>
-                      {isResettingUserPassword ? "Updating…" : "Reset password"}
-                    </Button>
-                    {passwordResetStatus[account.id] && (
-                      <span className="user-password-status" role="status">{passwordResetStatus[account.id]}</span>
+                {account.role !== "admin" && (
+                  <div className="user-password-section">
+                    {onResetUserPassword && (
+                      <form
+                        id={`user-password-form-${account.id}`}
+                        className="user-password-form"
+                        onSubmit={(event) => resetUserPassword(event, account.id)}
+                      >
+                        <strong>Reset password</strong>
+                        <p className="muted">Set a new password if the user has forgotten theirs.</p>
+                        <label htmlFor={`user-password-${account.id}`}>New password</label>
+                        <input
+                          id={`user-password-${account.id}`}
+                          name="password"
+                          type="password"
+                          autoComplete="new-password"
+                          minLength={8}
+                          required
+                        />
+                        {passwordResetStatus[account.id] && (
+                          <span className="user-password-status" role="status">{passwordResetStatus[account.id]}</span>
+                        )}
+                      </form>
                     )}
-                  </form>
+                    <div className="user-account-actions">
+                      {onResetUserPassword && (
+                        <Button
+                          type="submit"
+                          form={`user-password-form-${account.id}`}
+                          disabled={isResettingUserPassword}
+                        >
+                          {isResettingUserPassword ? "Updating…" : "Reset password"}
+                        </Button>
+                      )}
+                      {deleteConfirmation?.userId !== account.id && (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          disabled={isDeletingUser}
+                          onClick={() => setDeleteConfirmation({ userId: account.id, stage: 1 })}
+                        >
+                          Delete user
+                        </Button>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
               {account.role !== "admin" && (
@@ -159,15 +185,7 @@ export function AdminUsersDashboard({
                       </>
                     )}
                   </div>
-                ) : (
-                  <Button
-                    variant="danger"
-                    disabled={isDeletingUser}
-                    onClick={() => setDeleteConfirmation({ userId: account.id, stage: 1 })}
-                  >
-                    Delete user
-                  </Button>
-                )
+                ) : null
               )}
             </div>
           </details>

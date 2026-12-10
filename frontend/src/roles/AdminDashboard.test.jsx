@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AdminUsersDashboard } from "./AdminDashboard.jsx";
@@ -52,5 +52,22 @@ describe("AdminUsersDashboard", () => {
     await waitFor(() => expect(onResetUserPassword).toHaveBeenCalledWith(8, "brand-new-password-456"));
     expect(await screen.findByRole("status")).toHaveTextContent("Password updated.");
     expect(passwordInput).toHaveValue("");
+  });
+
+  it("places the delete and password reset buttons in the same action row", () => {
+    const { container } = render(
+      <AdminUsersDashboard
+        users={[{ id: 8, username: "learner", email: "", role: "student" }]}
+        onUpdateUserRole={vi.fn()}
+        onResetUserPassword={vi.fn()}
+        onDeleteUser={vi.fn()}
+      />,
+    );
+
+    const localScreen = within(container);
+    const resetButton = localScreen.getByRole("button", { name: "Reset password" });
+    const deleteButton = localScreen.getByRole("button", { name: "Delete user" });
+
+    expect(resetButton.parentElement).toBe(deleteButton.parentElement);
   });
 });
