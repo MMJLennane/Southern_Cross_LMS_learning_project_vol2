@@ -128,29 +128,6 @@ checking a change that spans frontend and backend behavior.
 
 The project has been successfully deployed on Render.com.
 
-### First administrator (Render)
-
-The application does not contain a built-in password. To create the initial
-superuser without opening a shell, add `BOOTSTRAP_ADMIN_USERNAME` and
-`BOOTSTRAP_ADMIN_PASSWORD` as environment variables in the Render dashboard.
-Use a unique, strong password (not `Password!`); mark the password variable
-secret if Render offers that option. The bootstrap command applies Django's
-password validators, stores only Django's password hash, and never resets an
-existing administrator's password.
-
-In the Render service settings, set the start command to run migrations and the
-bootstrap before the service's existing Gunicorn command:
-
-```text
-python manage.py migrate && python manage.py bootstrap_admin && gunicorn config.wsgi:application
-```
-
-Run this from the backend service root. After a successful deploy, sign in
-through the app's normal sign-in screen with the configured username and
-password; the account has the admin role. The command safely skips creation if
-a superuser already exists. The environment variables can then be removed from
-the service; keep `DJANGO_SECRET_KEY` configured with a separate random secret.
-
 ![Render deployment screenshot 1](./core/Deploy_1.JPG)
 
 ![Render deployment screenshot 2](./core/Deploy_2.JPG)
