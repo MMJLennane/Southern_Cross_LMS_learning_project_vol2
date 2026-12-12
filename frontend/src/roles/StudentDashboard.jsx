@@ -21,7 +21,7 @@ export default function StudentDashboard({
                 <div>
                     <p className="eyebrow">Your Learning, at a glance</p>
                     <h1>Good to see you. {user.username} <span aria-hidden="true">*</span></h1>
-                    <p className="muted">A little progress each day adds up tp big results.</p>
+                    <p className="muted">A little progress each day adds up to big results.</p>
                 </div>
                 <Button onClick={onViewCourses}>Find a course <span aria-hidden="true">↗</span></Button>
             </div>
